@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using MauiSkillTester.Models;
-using MauiSkillTester.Services;
+using Models;
+using Services;
 
-namespace MauiSkillTester.ViewModels;
+namespace ViewModels;
 
 public class MainViewModel : BaseViewModel
 {
@@ -54,6 +54,7 @@ public class MainViewModel : BaseViewModel
                 _selectedPlaylist = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(HasSelectedPlaylist));
+                OnPropertyChanged(nameof(ShowAddVideoForm));
                 ((Command)AddVideoCommand).ChangeCanExecute();
 
                 // ברגע שנבחר פלייליסט חדש - נטען אוטומטית את הסרטונים שלו
@@ -66,6 +67,13 @@ public class MainViewModel : BaseViewModel
     }
 
     public bool HasSelectedPlaylist => SelectedPlaylist != null;
+
+    // ---------- אכיפת הרשאות (Admin / Customer) ----------
+    // מנהל מערכת בלבד רשאי להוסיף ולמחוק. לקוח רגיל רשאי רק לצפות ולנגן.
+    public bool IsAdmin => AppSession.IsAdmin;
+
+    // טופס הוספת סרטון מוצג רק למנהל, וגם רק אחרי שנבחר פלייליסט
+    public bool ShowAddVideoForm => IsAdmin && HasSelectedPlaylist;
 
     public string NewPlaylistName
     {
@@ -212,7 +220,7 @@ public class MainViewModel : BaseViewModel
     #endregion
 
     #region פקודות (Commands)
-
+    
     public ICommand LoadDataCommand { get; }
     public ICommand AddPlaylistCommand { get; }
     public ICommand DeletePlaylistCommand { get; }
@@ -254,6 +262,10 @@ public class MainViewModel : BaseViewModel
 
     public async Task LoadDataAsync()
     {
+        // רענון ההרשאות בכל כניסה למסך (למקרה שהתחבר משתמש אחר)
+        OnPropertyChanged(nameof(IsAdmin));
+        OnPropertyChanged(nameof(ShowAddVideoForm));
+
         try
         {
             IsLoading = true;
@@ -270,6 +282,7 @@ public class MainViewModel : BaseViewModel
                 _selectedPlaylist = Playlists[0];
                 OnPropertyChanged(nameof(SelectedPlaylist));
                 OnPropertyChanged(nameof(HasSelectedPlaylist));
+                OnPropertyChanged(nameof(ShowAddVideoForm));
                 ((Command)AddVideoCommand).ChangeCanExecute();
 
                 await LoadVideosForSelectedPlaylistAsync();
@@ -333,6 +346,7 @@ public class MainViewModel : BaseViewModel
 
     private async Task AddPlaylistAsync()
     {
+        if (!IsAdmin) return; // הגנה נוספת: רק מנהל רשאי
         if (string.IsNullOrWhiteSpace(NewPlaylistName)) return;
 
         var playlist = new Playlist
@@ -352,6 +366,7 @@ public class MainViewModel : BaseViewModel
 
     private async Task DeletePlaylistAsync(Playlist? playlist)
     {
+        if (!IsAdmin) return; // הגנה נוספת: רק מנהל רשאי
         if (playlist == null) return;
 
         bool confirm = await ShowConfirmAsync(
@@ -374,6 +389,7 @@ public class MainViewModel : BaseViewModel
 
     private async Task AddVideoAsync()
     {
+        if (!IsAdmin) return; // הגנה נוספת: רק מנהל רשאי
         if (SelectedPlaylist == null || string.IsNullOrWhiteSpace(NewVideoTitle) || string.IsNullOrWhiteSpace(NewVideoUrl))
             return;
 
@@ -403,6 +419,7 @@ public class MainViewModel : BaseViewModel
 
     private async Task DeleteVideoAsync(VideoItem? video)
     {
+        if (!IsAdmin) return; // הגנה נוספת: רק מנהל רשאי
         if (video == null) return;
 
         await _databaseService.DeleteVideoAsync(video);
@@ -441,34 +458,34 @@ public class MainViewModel : BaseViewModel
 
     #endregion
 
-    #region עוזרי הודעות (Dialog Helpers)
+    //#region עוזרי הודעות (Dialog Helpers)
 
-    private static async Task ShowAlertAsync(string title, string message, string cancel)
-    {
-        if (Shell.Current != null)
-        {
-            await Shell.Current.DisplayAlertAsync(title, message, cancel);
-        }
-        else if (Application.Current?.Windows.Count > 0 && Application.Current.Windows[0].Page != null)
-        {
-            await Application.Current.Windows[0].Page!.DisplayAlertAsync(title, message, cancel);
-        }
-    }
+    //private static async Task ShowAlertAsync(string title, string message, string cancel)
+    //{
+    //    if (Shell.Current != null)
+    //    {
+    //        await Shell.Current.DisplayAlertAsync(title, message, cancel);
+    //    }
+    //    else if (Application.Current?.Windows.Count > 0 && Application.Current.Windows[0].Page != null)
+    //    {
+    //        await Application.Current.Windows[0].Page!.DisplayAlertAsync(title, message, cancel);
+    //    }
+    //}
 
-    private static async Task<bool> ShowConfirmAsync(string title, string message, string accept, string cancel)
-    {
-        if (Shell.Current != null)
-        {
-            return await Shell.Current.DisplayAlertAsync(title, message, accept, cancel);
-        }
-        if (Application.Current?.Windows.Count > 0 && Application.Current.Windows[0].Page != null)
-        {
-            return await Application.Current.Windows[0].Page!.DisplayAlertAsync(title, message, accept, cancel);
-        }
-        return true;
-    }
+    //private static async Task<bool> ShowConfirmAsync(string title, string message, string accept, string cancel)
+    //{
+    //    if (Shell.Current != null)
+    //    {
+    //        return await Shell.Current.DisplayAlertAsync(title, message, accept, cancel);
+    //    }
+    //    if (Application.Current?.Windows.Count > 0 && Application.Current.Windows[0].Page != null)
+    //    {
+    //        return await Application.Current.Windows[0].Page!.DisplayAlertAsync(title, message, accept, cancel);
+    //    }
+    //    return true;
+    //}
 
-    #endregion
+    //#endregion
 
 }
 

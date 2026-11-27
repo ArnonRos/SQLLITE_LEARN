@@ -11,7 +11,7 @@ public static class Constants
     /// <summary>
     /// שם קובץ מסד הנתונים המקומי
     /// </summary>
-    public const string DatabaseFilename = "YouTubeHub.db3";
+    public const string DatabaseFilename = "YouTubeHub_v2.db3";
 
     /// <summary>
     /// דגלי פתיחת החיבור למסד הנתונים:
@@ -29,4 +29,20 @@ public static class Constants
     /// </summary>
     public static string DatabasePath =>
         Path.Combine(FileSystem.AppDataDirectory, DatabaseFilename);
+
+
+    //    // בדיקה דינמית של פלטפורמת הריצה
+    //if (DeviceInfo.Current.Platform == DevicePlatform.WinUI)
+    //{
+    //    // בסביבת Windows: שמירה בתיקיית ההרצה (bin/Debug) לנוחות הגישה של התלמידים
+    //    dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DatabaseFilename);
+    //}
+    //else
+    //{
+    //    // בסביבת ניידים (Android/iOS): שמירה בתיקיית האפליקציה המאובטחת למניעת שגיאות הרשאה
+    //    dbPath = Path.Combine(FileSystem.AppDataDirectory, DatabaseFilename);
+    //}
+
+    //// הדפסת הנתיב המדויק לחלון ה-Output ב-Visual Studio לצורך ניפוי שגיאות
+    //System.Diagnostics.Debug.WriteLine($"[SQLite DB Path]: {dbPath}");
 }
